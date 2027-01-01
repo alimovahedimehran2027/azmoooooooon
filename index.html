@@ -1556,9 +1556,10 @@
     const _rawExamId = "<?= examId ?>";
     const _rawAdmin = "<?= isAdmin ?>";
     const _urlParams = new URLSearchParams(window.location.search);
-    const APP_BASE_URL = _rawBaseUrl.includes('<?') ? window.location.href.split('?')[0] : _rawBaseUrl;
-    const INITIAL_EXAM_ID = _rawExamId.includes('<?') ? (_urlParams.get('exam') || '') : _rawExamId;
-    const INITIAL_ADMIN = _rawAdmin.includes('<?') ? (_urlParams.get('admin') || '') : _rawAdmin;
+    const _tplTag = '<' + '?';
+    const APP_BASE_URL = _rawBaseUrl.includes(_tplTag) ? window.location.href.split('?')[0] : _rawBaseUrl;
+    const INITIAL_EXAM_ID = _rawExamId.includes(_tplTag) ? (_urlParams.get('exam') || '') : _rawExamId;
+    const INITIAL_ADMIN = _rawAdmin.includes(_tplTag) ? (_urlParams.get('admin') || '') : _rawAdmin;
     const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const API_ENDPOINT = (EXTERNAL_API_URL || _urlParams.get('api') || '').trim();
 
