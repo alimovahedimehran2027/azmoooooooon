@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>سامانه آزمون آنلاین | پنل دانش‌آموز و مدیریت</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -206,7 +206,23 @@
 
     .exam-workspace { flex: 1; display: grid; grid-template-columns: 1.55fr 1fr; overflow: hidden; min-height: 0; }
     .pdf-pane { display: flex; flex-direction: column; border-left: 1px solid var(--border); background: #334155; min-height: 0; }
-    .pdf-iframe { flex: 1; width: 100%; border: none; background: #334155; }
+    .pdf-zoom-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      padding: 5px 10px; background: #1e293b; color: #e2e8f0; border-bottom: 1px solid #475569;
+      font-size: 0.76rem; flex-shrink: 0;
+    }
+    .pdf-zoom-controls { display: flex; align-items: center; gap: 5px; }
+    .pdf-zoom-btn {
+      background: #334155; color: #fff; border: 1px solid #64748b; border-radius: 6px;
+      padding: 3px 9px; font-family: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer;
+    }
+    .pdf-zoom-btn:hover { background: #475569; }
+    .pdf-zoom-lbl { min-width: 44px; text-align: center; font-weight: 700; direction: ltr; }
+    .pdf-scroll-wrap {
+      flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch;
+      background: #334155; position: relative;
+    }
+    .pdf-iframe { display: block; width: 100%; height: 100%; min-width: 100%; min-height: 100%; border: none; background: #334155; }
     .sheet-pane { display: flex; flex-direction: column; background: var(--surface); min-height: 0; }
     .sheet-header { padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--surface-alt); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; }
     .sheet-list { flex: 1; overflow-y: auto; padding: 12px 14px 28px; }
@@ -956,8 +972,21 @@
             </div>
           </div>
           <div class="form-group" style="margin-bottom:0;">
-            <label for="editWhitelist">لیست کدهای مجاز دانش‌آموزان (اختیاری — هر کد در یک خط یا با ویرگول)</label>
-            <textarea id="editWhitelist" rows="5" placeholder="اگر خالی بماند، محدودیت کد تکی اعمال نمی‌شود.&#10;مثلاً:&#10;0012345678&#10;0023456789" style="direction:ltr; text-align:left;"></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+              <label for="editWhitelist" style="margin:0;">لیست کدهای مجاز دانش‌آموزان (اختیاری — هر کد در یک خط یا با ویرگول)</label>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <span id="testWhitelistCountBadge" class="badge badge-blue">۰ نفر انتخاب شده</span>
+                <button id="btnToggleTestStudentPicker" type="button" class="btn btn-outline btn-sm">انتخاب از لیست دانش‌آموزان</button>
+              </div>
+            </div>
+            <div id="testStudentPickerBox" class="hidden" style="border:1px solid var(--border); border-radius:10px; padding:10px; background:#f8fafc; margin-bottom:8px;">
+              <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+                <input id="testStudentPickerSearch" type="text" placeholder="جستجو بر اساس نام، کد ملی یا کلاس..." style="flex:1; min-width:160px; padding:6px 10px; font-size:0.82rem;" />
+                <button id="btnTestPickerClear" type="button" class="btn btn-outline btn-sm" style="color:var(--danger);">پاک کردن انتخاب‌ها</button>
+              </div>
+              <div id="testStudentPickerList" style="max-height:190px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(195px, 1fr)); gap:6px;"></div>
+            </div>
+            <textarea id="editWhitelist" rows="4" placeholder="اگر خالی بماند، محدودیت کد تکی اعمال نمی‌شود.&#10;مثلاً:&#10;0012345678&#10;0023456789" style="direction:ltr; text-align:left;"></textarea>
           </div>
         </div>
 
@@ -1014,7 +1043,7 @@
             <tr>
               <th>رتبه</th><th>نام و نام خانوادگی</th><th>کد شناسه</th>
               <th>تراز کل</th><th>نمره از ۱۰۰</th><th>درصد کل</th>
-              <th>درصد و تراز دروس</th><th>خروج از صفحه</th><th>وضعیت</th>
+              <th>درصد و تراز دروس</th><th>خروج از صفحه</th><th>وضعیت</th><th>عملیات</th>
             </tr>
           </thead>
           <tbody id="resultsTableBody"></tbody>
@@ -1341,7 +1370,17 @@
 
     <div id="examWorkspace" class="exam-workspace mobile-split">
       <div id="pdfPane" class="pdf-pane">
-        <iframe id="pdfIframe" class="pdf-iframe" allow="autoplay"></iframe>
+        <div class="pdf-zoom-bar">
+          <div class="pdf-zoom-controls">
+            <button id="btnPdfZoomOut" class="pdf-zoom-btn" type="button" title="کوچک‌نمایی">−</button>
+            <button id="btnPdfZoomReset" class="pdf-zoom-btn pdf-zoom-lbl" type="button" title="اندازه اصلی">۱۰۰٪</button>
+            <button id="btnPdfZoomIn" class="pdf-zoom-btn" type="button" title="بزرگ‌نمایی">+</button>
+          </div>
+          <span style="font-size:0.72rem; color:#cbd5e1;">برای بزرگ‌نمایی روی موبایل از + / − استفاده کنید</span>
+        </div>
+        <div id="pdfScrollWrap" class="pdf-scroll-wrap">
+          <iframe id="pdfIframe" class="pdf-iframe" allow="autoplay"></iframe>
+        </div>
       </div>
 
       <div id="sheetPane" class="sheet-pane">
@@ -1398,7 +1437,17 @@
 
     <div id="taskWorkspace" class="exam-workspace mobile-split">
       <div id="taskPdfPane" class="pdf-pane">
-        <iframe id="taskPdfIframe" class="pdf-iframe" allow="autoplay"></iframe>
+        <div class="pdf-zoom-bar">
+          <div class="pdf-zoom-controls">
+            <button id="btnTaskPdfZoomOut" class="pdf-zoom-btn" type="button" title="کوچک‌نمایی">−</button>
+            <button id="btnTaskPdfZoomReset" class="pdf-zoom-btn pdf-zoom-lbl" type="button" title="اندازه اصلی">۱۰۰٪</button>
+            <button id="btnTaskPdfZoomIn" class="pdf-zoom-btn" type="button" title="بزرگ‌نمایی">+</button>
+          </div>
+          <span style="font-size:0.72rem; color:#cbd5e1;">بزرگ‌نمایی PDF</span>
+        </div>
+        <div id="taskPdfScrollWrap" class="pdf-scroll-wrap">
+          <iframe id="taskPdfIframe" class="pdf-iframe" allow="autoplay"></iframe>
+        </div>
       </div>
 
       <div id="taskSheetPane" class="sheet-pane">
@@ -2934,7 +2983,7 @@
       $('subTabStudents').click();
       $('resultsHeading').textContent = `نتایج و تراز آزمون ${examId}`;
       $('resultsStats').textContent = '';
-      $('resultsTableBody').innerHTML = '<tr><td colspan="9" style="text-align:center;">در حال بارگذاری و محاسبه ترازها...</td></tr>';
+      $('resultsTableBody').innerHTML = '<tr><td colspan="10" style="text-align:center;">در حال بارگذاری و محاسبه ترازها...</td></tr>';
 
       try {
         const data = await serverCall({ action: 'admin_get_results', adminPassword: app.adminPassword, examId }, 2);
@@ -2952,7 +3001,7 @@
         const list = data.results || [];
         const tbody = $('resultsTableBody');
         if (!list.length) {
-          tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--muted);">هنوز پاسخی برای این آزمون ثبت نشده است.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--muted);">هنوز پاسخی برای این آزمون ثبت نشده است.</td></tr>';
         } else {
           tbody.innerHTML = list.map(r => {
             const sText = (r.subjectScores && r.subjectScores.length)
@@ -2972,9 +3021,44 @@
                 <td style="font-size:0.76rem; line-height:1.6;">${sText}</td>
                 <td>${tabBadge}</td>
                 <td>${escapeHtml(r.status)}</td>
+                <td>
+                  <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger); border-color:#fecaca;" data-test-retake="${escapeHtml(r.studentId)}" data-test-retake-name="${escapeHtml(r.fullName)}">حذف (شرکت مجدد)</button>
+                </td>
               </tr>
             `;
           }).join('');
+          tbody.querySelectorAll('[data-test-retake]').forEach(btn => {
+            btn.onclick = async () => {
+              const sid = btn.dataset.testRetake;
+              const sname = btn.dataset.testRetakeName || sid;
+              const ok = await showConfirmModal(
+                'حذف نتیجه و اجازه شرکت مجدد',
+                `آیا نتیجه و نشست «${sname}» در این آزمون حذف شود تا بتواند دوباره شرکت کند؟ (ترازها نیز خودکار بازمحاسبه می‌شوند)`,
+                'بله، حذف شود',
+                true
+              );
+              if (!ok) return;
+              const prevTxt = btn.textContent;
+              btn.disabled = true;
+              btn.textContent = 'در حال حذف...';
+              try {
+                const res = await serverCall({
+                  action: 'admin_reset_session',
+                  adminPassword: app.adminPassword,
+                  examId: examId,
+                  studentId: sid,
+                  clearResults: true
+                }, 2);
+                if (!res.ok) throw new Error(res.error || 'خطا در حذف نتیجه.');
+                showToast(`نتیجه «${sname}» حذف شد و می‌تواند دوباره در آزمون شرکت کند.`, 'success');
+                openResultsView(examId);
+              } catch (err) {
+                btn.disabled = false;
+                btn.textContent = prevTxt;
+                showToast(err.message, 'error');
+              }
+            };
+          });
         }
         renderQuestionAnalysisTable();
       } catch (err) {
@@ -6154,6 +6238,108 @@
     $('descEditWhitelist').addEventListener('input', () => {
       if (!$('descStudentPickerBox').classList.contains('hidden')) renderDescStudentPicker();
     });
+
+    /* ==================== زوم PDF در موبایل (آزمون تستی و تمرین شبانه) ==================== */
+    function bindPdfZoom(iframeId, lblId, btnOutId, btnResetId, btnInId) {
+      let zoomPct = 100;
+      const apply = () => {
+        const fr = $(iframeId);
+        const lb = $(lblId);
+        if (fr) {
+          fr.style.width = zoomPct + '%';
+          fr.style.height = zoomPct + '%';
+        }
+        if (lb) lb.textContent = toPersianDigits(zoomPct) + '٪';
+      };
+      const bOut = $(btnOutId), bRes = $(btnResetId), bIn = $(btnInId);
+      if (bOut) bOut.onclick = () => { zoomPct = Math.max(100, zoomPct - 25); apply(); };
+      if (bRes) bRes.onclick = () => { zoomPct = 100; apply(); };
+      if (bIn) bIn.onclick = () => { zoomPct = Math.min(250, zoomPct + 25); apply(); };
+    }
+    bindPdfZoom('pdfIframe', 'btnPdfZoomReset', 'btnPdfZoomOut', 'btnPdfZoomReset', 'btnPdfZoomIn');
+    bindPdfZoom('taskPdfIframe', 'btnTaskPdfZoomReset', 'btnTaskPdfZoomOut', 'btnTaskPdfZoomReset', 'btnTaskPdfZoomIn');
+
+    /* ==================== انتخاب‌گر لیست دانش‌آموزان برای آزمون تستی ==================== */
+    function parseTestWhitelistInput() {
+      const raw = $('editWhitelist') ? $('editWhitelist').value : '';
+      return raw.split(/[\n,،;\s]+/).map(x => normalizeDigits(x.trim())).filter(Boolean);
+    }
+    function updateTestWhitelistBadge() {
+      const arr = parseTestWhitelistInput();
+      const badge = $('testWhitelistCountBadge');
+      if (badge) badge.textContent = `${toPersianDigits(arr.length)} نفر انتخاب شده`;
+    }
+    function renderTestStudentPicker() {
+      const listEl = $('testStudentPickerList');
+      if (!listEl) return;
+      const q = ($('testStudentPickerSearch').value || '').trim().toLowerCase();
+      const selected = new Set(parseTestWhitelistInput());
+      updateTestWhitelistBadge();
+      const students = app.students || [];
+      const filtered = students.filter(st => {
+        if (!q) return true;
+        return String(st.fullName || '').toLowerCase().includes(q)
+          || String(st.studentId || '').includes(q)
+          || String(st.groupName || '').toLowerCase().includes(q);
+      });
+      if (!filtered.length) {
+        listEl.innerHTML = '<div style="font-size:0.8rem; color:var(--muted); padding:6px;">دانش‌آموزی با این مشخصات یافت نشد.</div>';
+        return;
+      }
+      listEl.innerHTML = filtered.map(st => {
+        const sid = normalizeDigits(String(st.studentId || '').trim());
+        const checked = selected.has(sid) ? 'checked' : '';
+        return `
+          <label style="display:flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--border); border-radius:8px; padding:6px 8px; cursor:pointer; font-size:0.79rem;">
+            <input type="checkbox" data-test-pick-sid="${escapeHtml(sid)}" ${checked} />
+            <div style="min-width:0;">
+              <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(st.fullName || sid)}</div>
+              <div style="font-size:0.72rem; color:var(--muted); direction:ltr; text-align:right;">${escapeHtml(sid)}${st.groupName ? ' • ' + escapeHtml(st.groupName) : ''}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+      listEl.querySelectorAll('[data-test-pick-sid]').forEach(chk => {
+        chk.onchange = () => {
+          const cur = new Set(parseTestWhitelistInput());
+          if (chk.checked) cur.add(chk.dataset.testPickSid);
+          else cur.delete(chk.dataset.testPickSid);
+          $('editWhitelist').value = Array.from(cur).join('\n');
+          updateTestWhitelistBadge();
+        };
+      });
+    }
+    $('btnToggleTestStudentPicker').addEventListener('click', async () => {
+      const box = $('testStudentPickerBox');
+      if (!box.classList.contains('hidden')) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      if (!app.students || !app.students.length) {
+        $('testStudentPickerList').innerHTML = '<div style="font-size:0.8rem; color:var(--muted); padding:6px;">در حال بارگذاری لیست دانش‌آموزان...</div>';
+        try {
+          const res = await serverCall({ action: 'admin_get_students', adminPassword: app.adminPassword }, 2);
+          if (res.ok) app.students = res.students || [];
+        } catch (_) {}
+      }
+      renderTestStudentPicker();
+    });
+    $('testStudentPickerSearch').addEventListener('input', renderTestStudentPicker);
+    $('btnTestPickerClear').addEventListener('click', () => {
+      $('editWhitelist').value = '';
+      renderTestStudentPicker();
+    });
+    $('editWhitelist').addEventListener('input', () => {
+      updateTestWhitelistBadge();
+      if (!$('testStudentPickerBox').classList.contains('hidden')) renderTestStudentPicker();
+    });
+    const _origOpenExamEditor = openExamEditor;
+    openExamEditor = function(exam) {
+      _origOpenExamEditor(exam);
+      if ($('testStudentPickerBox')) $('testStudentPickerBox').classList.add('hidden');
+      updateTestWhitelistBadge();
+    };
   </script>
 </body>
 </html>
